@@ -162,6 +162,11 @@ dialog.terms::backdrop{background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(5
 @media(max-width:560px){.tlist>div{grid-template-columns:1fr}.tlist dt{padding:0}}
 .terms .contact{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:20px;color:var(--mute);font-size:14.5px}.terms .contact a{color:var(--ch);text-decoration:underline;text-underline-offset:3px}
 html.lock{overflow:hidden}
+.upfront{display:flex;gap:14px;align-items:flex-start;margin-top:26px;padding:16px 18px;border:1px dashed rgba(239,236,227,.45);border-radius:18px;background:rgba(239,236,227,.045)}
+.uf-ic{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ch);color:#000;display:grid;place-items:center;font:600 14px "DM Sans",sans-serif}
+.upfront p{margin:0;font-size:14.5px;line-height:1.55;color:var(--mute)}.upfront b{font-weight:500;color:var(--ch)}
+.pnotes{margin-top:18px}
+.uf-sum{margin:-6px 0 16px;padding:10px 14px;border:1px dashed rgba(239,236,227,.4);border-radius:14px;font-size:13.5px;line-height:1.5;color:var(--ch)}
 noscript p{padding:20px;border:1px dashed var(--dim);border-radius:14px}
 </style>
 </head>
@@ -188,6 +193,7 @@ noscript p{padding:20px;border:1px dashed var(--dim);border-radius:14px}
     <h2 class="step d"><span>01</span> Pick your plan</h2>
     <p class="sub">Simple monthly plans for social media. Choose one, or <button type="button" class="tl" data-mode-go="custom">build your own</button>.</p>
     <div class="plans" id="plans" role="radiogroup" aria-label="Fixed packages"></div>
+    <div class="upfront"><span class="uf-ic" aria-hidden="true">%</span><p><b>Pay 3 months upfront and save 5%.</b> <span id="ufEx">Pick a plan to see your 3-month price.</span></p></div>
     <div class="pnotes">
       <p>Growth gives you double the content for 1.8x the price. Scale gives you triple for 2.4x. Creative direction and project management are included. Prices exclude VAT.</p>
       <p class="key"><b>Key point</b>Every plan includes shooting, in our studio or at your location.</p>
@@ -220,6 +226,7 @@ noscript p{padding:20px;border:1px dashed var(--dim);border-radius:14px}
     <div id="extra"></div>
     <div class="tot"><span id="tot-label">Estimated total</span><strong id="total" aria-live="polite">EGP 0</strong></div>
     <p class="nudge" id="nudge"></p>
+    <p class="uf-sum" id="ufSum" hidden></p>
     <div class="acts">
       <a class="pill solid" id="send" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true"><svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3.5a12.5 12.5 0 00-10.7 19L3.5 28.5l6.2-1.7A12.5 12.5 0 1016 3.5z"/><path d="M12 10.5c.3 3.2 3.4 6.6 7.4 7.8l2.1-2.1-3.2-1.7-1.3 1.3c-1.3-.6-2.5-1.8-3.1-3.1l1.3-1.3L13.6 8.4z"/></svg> Send quote on WhatsApp</a>
       <button class="pill" id="copy" type="button">Copy quote</button>
@@ -300,6 +307,7 @@ function refId(){var d=new Date(),p=function(x){return String(x).padStart(2,'0')
 function one(v,max){return String(v==null?'':v).replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E]/g,' ').replace(/\s+/g,' ').trim().slice(0,max)}
 function multi(v,max){return String(v==null?'':v).replace(/\r/g,'').replace(/[\u0000-\u0009\u000B-\u001F\u007F\u200B-\u200F\u202A-\u202E]/g,'').replace(/\n{3,}/g,'\n\n').trim().slice(0,max)}
 function det(){return{name:one(S.d.name,LIM.name),brand:one(S.d.brand,LIM.brand),phone:one(S.d.phone,LIM.phone),notes:multi(S.d.notes,LIM.notes)}}
+function upfront(p){var full=p.price*3,pay=Math.round(full*0.95);return{full:full,pay:pay,save:full-pay}}
 function planOf(id){return CFG.plans.filter(function(p){return p.id===id})[0]||null}
 function clean(){ /* force the state back into the current schema (also handles old saved drafts) */
   if(S.mode!=='plans'&&S.mode!=='custom')S.mode=CFG.defaultMode;
@@ -400,6 +408,8 @@ function update(){
   setTotal(c.total);
   $('tot-label').textContent=pm?'Monthly price':'Estimated total';$('b-label').textContent=pm?'Monthly price':'Estimated total';
   $('nudge').textContent=pm?(c.plan?usd(c.plan.usd)+' / mo · Prices exclude VAT.':''):((c.count||c.adds.length)&&c.quoted?'Items marked “quoted separately” are not part of this total — we confirm them with your quote.':'');
+  var uf=pm&&c.plan?upfront(c.plan):null;$('ufEx').textContent=uf?'3 months: '+fmt(uf.pay)+' instead of '+fmt(uf.full)+' — you save '+fmt(uf.save)+'.':'Pick a plan to see your 3-month price.';
+  $('ufSum').hidden=!uf;if(uf)$('ufSum').textContent='Pay 3 months upfront: '+fmt(uf.pay)+' (save '+fmt(uf.save)+').';
   $('fine').textContent=pm?FINE_PLAN:FINE_CUSTOM;$('fine2').hidden=pm;$('sumTerms').hidden=!pm;
   $('ref').textContent='Ref '+S.ref;
   var ok=c.count>0&&det().name.length>=2;var s=$('send');if(!locked)s.setAttribute('aria-disabled',ok?'false':'true');s.href=href(c);
