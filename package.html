@@ -152,6 +152,7 @@ h2.step.d{scroll-margin-top:90px}
 .pnotes .key{border-left:2px solid var(--ch);padding:2px 0 2px 14px;color:var(--ch)}.pnotes .key b{display:block;font:500 10.5px "DM Sans",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
 .tbtn{justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 20px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ch);font:500 11px "DM Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;transition:background .2s,color .2s,border-color .2s}@media(hover:hover){.tbtn:hover{background:var(--ch);color:#000;border-color:var(--ch)}}
 #sumTerms{margin-top:14px}
+dialog:not([open]){display:none}
 dialog.terms{width:min(780px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:0;margin:auto;border:1px solid var(--line);border-radius:28px;background:#0e0f0e;color:var(--ch);box-shadow:0 30px 100px rgba(0,0,0,.7);overflow:hidden}
 dialog.terms::backdrop{background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 .terms-in{padding:clamp(24px,4vw,40px);overflow:auto;-webkit-overflow-scrolling:touch;max-height:calc(100vh - 26px);max-height:calc(100dvh - 26px)}
@@ -162,6 +163,7 @@ dialog.terms::backdrop{background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(5
 @media(max-width:560px){.tlist>div{grid-template-columns:1fr}.tlist dt{padding:0}}
 .terms .contact{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:20px;color:var(--mute);font-size:14.5px}.terms .contact a{color:var(--ch);text-decoration:underline;text-underline-offset:3px}
 html.lock{overflow:hidden}
+.fhint{margin:0;color:var(--mute);font-size:13.5px;line-height:1.5}
 .upfront{display:flex;gap:14px;align-items:flex-start;margin-top:26px;padding:16px 18px;border:1px dashed rgba(239,236,227,.45);border-radius:18px;background:rgba(239,236,227,.045)}
 .uf-ic{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ch);color:#000;display:grid;place-items:center;font:600 14px "DM Sans",sans-serif}
 .upfront p{margin:0;font-size:14.5px;line-height:1.55;color:var(--mute)}.upfront b{font-weight:500;color:var(--ch)}
@@ -216,7 +218,7 @@ noscript p{padding:20px;border:1px dashed var(--dim);border-radius:14px}
       <div class="f"><label for="f-name">Your name *</label><input id="f-name" name="name" autocomplete="name" placeholder="e.g. Youssef Ahmed" maxlength="60" required aria-describedby="e-name"><p class="ferr" id="e-name" hidden></p></div>
       <div class="f"><label for="f-brand">Brand / company</label><input id="f-brand" name="brand" autocomplete="organization" placeholder="Optional" maxlength="70"></div>
       <div class="f w"><label for="f-phone">WhatsApp number</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Optional — so we can reach you" maxlength="24" aria-describedby="e-phone"><p class="ferr" id="e-phone" hidden></p></div>
-      <div class="f w"><label for="f-notes">Notes</label><textarea id="f-notes" name="notes" rows="4" placeholder="Tell us about your project, goals or deadline." maxlength="600"></textarea></div>
+      <div class="f w"><label for="f-notes">Notes</label><textarea id="f-notes" name="notes" rows="4" placeholder="Tell us about your project, goals or deadline." maxlength="600" aria-describedby="h-notes"></textarea><p class="fhint" id="h-notes" hidden>Your notes are long, so WhatsApp gets the first part. Send the rest in the chat, or tap “Copy quote” for the full text.</p></div>
     </form>
   </div>
   <aside class="sum" id="summary" aria-labelledby="sum-h">
@@ -306,7 +308,7 @@ function refId(){var d=new Date(),p=function(x){return String(x).padStart(2,'0')
 /* ---- validation / sanitising ---- */
 function one(v,max){return String(v==null?'':v).replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E]/g,' ').replace(/\s+/g,' ').trim().slice(0,max)}
 function multi(v,max){return String(v==null?'':v).replace(/\r/g,'').replace(/[\u0000-\u0009\u000B-\u001F\u007F\u200B-\u200F\u202A-\u202E]/g,'').replace(/\n{3,}/g,'\n\n').trim().slice(0,max)}
-function det(){return{name:one(S.d.name,LIM.name),brand:one(S.d.brand,LIM.brand),phone:one(S.d.phone,LIM.phone),notes:multi(S.d.notes,LIM.notes)}}
+function det(nl){return{name:one(S.d.name,LIM.name),brand:one(S.d.brand,LIM.brand),phone:one(S.d.phone,LIM.phone),notes:multi(S.d.notes,nl==null?LIM.notes:nl)}}
 function upfront(p){var full=p.price*3,pay=Math.round(full*0.95);return{full:full,pay:pay,save:full-pay}}
 function planOf(id){return CFG.plans.filter(function(p){return p.id===id})[0]||null}
 function clean(){ /* force the state back into the current schema (also handles old saved drafts) */
@@ -348,8 +350,8 @@ function calc(){
   var adds=CFG.addons.filter(function(a){return S.a[a.id]});
   var tm=CFG.timing.filter(function(x){return x.id===S.t})[0]||CFG.timing[0];
   return{mode:'custom',plan:null,lines:lines,pend:pend,adds:adds,total:total,tm:tm,count:lines.length+pend.length,quoted:pend.length>0||adds.length>0||tm.id==='rush'}}
-function planMsg(c){
-  var p=c.plan,D=det(),L=['Hello XO Studios 👋',"I'd like to start the "+p.name+" monthly content plan:",'',
+function planMsg(c,nl){
+  var p=c.plan,D=det(nl),L=['Hello XO Studios 👋',"I'd like to start the "+p.name+" monthly content plan:",'',
     '*'+p.name+' plan* — '+fmt(p.price)+' / month ('+usd(p.usd)+' / mo)',
     '• '+p.reels+' Reels','• '+p.promo+' Promo video'+(p.promo>1?'s':''),'• '+p.designs+' Designs (static posts)','• '+p.photos+' Photos',
     '• Shooting every month: '+p.shoot,'• Scheduling, publishing and community moderation','• Monthly plan and captions'];
@@ -357,9 +359,9 @@ function planMsg(c){
   L.push('• '+p.revisions+' revision round'+(p.revisions>1?'s':''),'','Prices exclude VAT.','','*My details*','Name: '+D.name);
   if(D.brand)L.push('Brand: '+D.brand);if(D.phone)L.push('Phone: '+D.phone);if(D.notes)L.push('Notes: '+D.notes);
   L.push('','Ref: '+S.ref+' · '+new Date().toLocaleDateString('en-GB'));return L.join('\n')}
-function msg(c){
-  if(c.mode==='plans')return c.plan?planMsg(c):'';
-  var D=det(),L=['Hello XO Studios 👋',"I'd like a quotation for this package:",'','*Package*'];
+function msg(c,nl){
+  if(c.mode==='plans')return c.plan?planMsg(c,nl):'';
+  var D=det(nl),L=['Hello XO Studios 👋',"I'd like a quotation for this package:",'','*Package*'];
   c.lines.forEach(function(l){L.push('• '+l.qty+' × '+l.name+' — '+fmt(l.total))});
   c.pend.forEach(function(l){L.push('• '+l.qty+' × '+l.name+' — quoted separately')});
   if(c.adds.length){L.push('','*Extras (quoted separately)*');c.adds.forEach(function(a){L.push('• '+a.name)})}
@@ -381,7 +383,9 @@ function setTotal(v){var t=$('total'),b=$('b-total');function w(x){var s=fmt(x);
 var sumVisible=false,locked=false,sentTimer=0;
 function say(m){$('ok').textContent=m||''}
 function fieldErr(f,m){var inp=$('f-'+f),er=$('e-'+f);if(!inp||!er)return;if(m){er.textContent=m;er.hidden=false;inp.setAttribute('aria-invalid','true');inp.classList.add('bad')}else{er.textContent='';er.hidden=true;inp.removeAttribute('aria-invalid');inp.classList.remove('bad')}}
-function href(c){return (c.mode==='plans'&&!c.plan)?'#':'https://wa.me/'+CFG.wa+'?text='+encodeURIComponent(msg(c))}
+var MAXENC=2600; /* longest WhatsApp link text we send (very long links can fail in the app) */
+function waFit(c){var nl=LIM.notes,m=msg(c,nl),full=det().notes.length;while(encodeURIComponent(m).length>MAXENC&&nl>0){nl=Math.max(0,Math.floor(nl*0.85)-1);m=msg(c,nl)}return{m:m,cut:nl<full}}
+function href(c){return (c.mode==='plans'&&!c.plan)?'#':'https://wa.me/'+CFG.wa+'?text='+encodeURIComponent(waFit(c).m)}
 function update(){
   clean();var c=calc(),pm=S.mode==='plans';
   builder.setAttribute('data-mode',S.mode);
@@ -412,7 +416,7 @@ function update(){
   $('ufSum').hidden=!uf;if(uf)$('ufSum').textContent='Pay 3 months upfront: '+fmt(uf.pay)+' (save '+fmt(uf.save)+').';
   $('fine').textContent=pm?FINE_PLAN:FINE_CUSTOM;$('fine2').hidden=pm;$('sumTerms').hidden=!pm;
   $('ref').textContent='Ref '+S.ref;
-  var ok=c.count>0&&det().name.length>=2;var s=$('send');if(!locked)s.setAttribute('aria-disabled',ok?'false':'true');s.href=href(c);
+  var ok=c.count>0&&det().name.length>=2;var s=$('send');if(!locked)s.setAttribute('aria-disabled',ok?'false':'true');s.href=href(c);var wf=(c.mode==='plans'&&!c.plan)?null:waFit(c);$('h-notes').hidden=!(wf&&wf.cut);
   var bar=$('bar');bar.classList.toggle('on',c.count>0&&!sumVisible);document.body.classList.toggle('hasbar',c.count>0);
   save();return c}
 function clampQ(id,v){var it=CFG.items.filter(function(i){return i.id===id})[0];v=Number(v);if(!isFinite(v)||v<0)v=0;return Math.min(Math.floor(v),it.max)}
